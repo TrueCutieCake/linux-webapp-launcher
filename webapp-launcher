@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+# Get the default browser
+browser=$(xdg-settings get default-web-browser)
+
+# Accept known Chromium-based browsers
+case $browser in
+    google-chrome* | brave-browser* | microsoft-edge* | opera* | vivaldi* | chromium* ) ;;
+    *) browser="chromium-browser.desktop" ;;
+esac
+
+# Extract Exec command from .desktop file
+exec_path=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' \
+    /usr/share/applications/$browser ~/.local/share/applications/$browser 2>/dev/null | head -1)
+
+# Fallback if nothing found
+if [ -z "$exec_path" ]; then
+    echo "Could not determine browser executable for $browser"
+    exit 1
+fi
+
+# Launch in app mode using uwsm-app or fallback directly
+if command -v uwsm-app &>/dev/null; then
+    exec setsid uwsm-app -- "$exec_path" --app="$1" "${@:2}"
+else
+    exec setsid "$exec_path" --app="$1" "${@:2}"
+fi
+
+
